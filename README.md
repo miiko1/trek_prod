@@ -2,8 +2,10 @@
 
 [Trek](https://github.com/mauriceboe/trek) — self-hosted travel planner (trips, places, day
 planning) at **trek.miikonet.net** (Caddy → `192.168.1.50:3000`). This is the **production**
-stack; the `miikonet/trek` repo is the original/test deployment. Deployed as a Dockhand git stack
-on the Docker host (192.168.1.50).
+stack; the `miikonet/trek` repo is the upstream fork / original test deployment (its container was
+renamed `trek-test1` → production on 2026-12-20). Deployed as a Dockhand git stack on the Docker
+host (192.168.1.50). A second copy is mirrored to an overseas VPS for travel use — see
+[SG mirror](#operations--gotchas).
 
 ## Stack
 
@@ -204,4 +206,13 @@ docker run --rm -v trek_trek_data:/data -v $PWD:/backup alpine tar czf /backup/t
 ```
 
 - **Restore**: stop, wipe/recreate the volume, untar, start.
+- **SG mirror (Thailand trip)**: this stack is mirrored to the HostHatch Singapore VPS
+  (`167.104.103.222`, `/opt/trek`: same app pinned by digest, bound to 127.0.0.1:3000 behind
+  Caddy with a Let's Encrypt DNS-01 cert) so the planner stays reachable from abroad; volumes are
+  restored from the home backup. `ENCRYPTION_KEY` **must match on both ends** (the DB and uploads
+  are encrypted with it), and the two instances diverge while both are live — sync is manual via
+  `bin/trek-mirror.sh` in the `homelab-infra` repo (pull pre-trip, push post-trip). During the
+  trip the public `trek.miikonet.net` A record is flipped to the VPS (DNS-only) and reverted
+  afterwards; home stays on `192.168.1.50:3000` regardless. Runbook: `docs/trek-sg-mirror.md` in
+  `homelab-infra`.
 - **Deploy here**: Dockhand git stack; secrets live in the Dockhand encrypted env store.
